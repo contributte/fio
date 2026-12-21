@@ -11,8 +11,7 @@ use Tester\Assert;
 
 require_once __DIR__ . '/../../../bootstrap.php';
 
-function createValidTransaction(): EuroTransaction
-{
+$createValidTransaction = static function (): EuroTransaction {
 	$t = new EuroTransaction();
 	$t->setAccountFrom('1234562');
 	$t->setAmount(100.00);
@@ -21,11 +20,11 @@ function createValidTransaction(): EuroTransaction
 	$t->setBenefName('Hans Gruber');
 
 	return $t;
-}
+};
 
 // Valid minimal transaction, EUR is default currency
-Toolkit::test(function (): void {
-	$t = createValidTransaction();
+Toolkit::test(function () use ($createValidTransaction): void {
+	$t = $createValidTransaction();
 
 	Assert::true($t->isValid());
 	Assert::same('EUR', $t->toArray()['currency']);
@@ -90,8 +89,8 @@ Toolkit::test(function (): void {
 });
 
 // Full transaction to XML, element named T2Transaction
-Toolkit::test(function (): void {
-	$t = createValidTransaction();
+Toolkit::test(function () use ($createValidTransaction): void {
+	$t = $createValidTransaction();
 	$t->setKs('0558');
 	$t->setVs('1234567890');
 	$t->setSs('1234567890');

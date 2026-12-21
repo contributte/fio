@@ -11,8 +11,7 @@ use Tester\Assert;
 
 require_once __DIR__ . '/../../../bootstrap.php';
 
-function createValidForeignTransaction(): ForeignTransaction
-{
+$createValidForeignTransaction = static function (): ForeignTransaction {
 	$t = new ForeignTransaction();
 	$t->setAccountFrom('1234562');
 	$t->setCurrency('USD');
@@ -29,11 +28,11 @@ function createValidForeignTransaction(): ForeignTransaction
 	$t->setPaymentReason(348);
 
 	return $t;
-}
+};
 
 // Valid transaction with all mandatory fields
-Toolkit::test(function (): void {
-	Assert::true(createValidForeignTransaction()->isValid());
+Toolkit::test(function () use ($createValidForeignTransaction): void {
+	Assert::true($createValidForeignTransaction()->isValid());
 });
 
 // Every mandatory field missing invalidates the transaction
@@ -73,8 +72,8 @@ Toolkit::test(function (): void {
 });
 
 // Full transaction to XML, element named ForeignTransaction
-Toolkit::test(function (): void {
-	$t = createValidForeignTransaction();
+Toolkit::test(function () use ($createValidForeignTransaction): void {
+	$t = $createValidForeignTransaction();
 	$t->setComment('Payment a0315');
 	$t->setRemittanceInfo4('info4');
 
