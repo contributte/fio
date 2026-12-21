@@ -5,16 +5,15 @@ namespace Tests\Cases\Entity\Transaction;
 use Contributte\Fio\Entity\Transaction\DomesticTransaction;
 use Contributte\Fio\Entity\Transaction\EuroTransaction;
 use Contributte\Fio\Entity\Transaction\ForeignTransaction;
-use Contributte\Fio\Entity\Transaction\Transaction;
 use Contributte\Fio\Entity\Transaction\TransactionList;
 use Contributte\Tester\Toolkit;
 use DateTimeImmutable;
 use Tester\Assert;
+use Tests\Toolkit\CustomDomesticTransaction;
 
 require_once __DIR__ . '/../../../bootstrap.php';
 
-function createDomestic(string $vs): DomesticTransaction
-{
+$createDomestic = static function (string $vs): DomesticTransaction {
 	$t = new DomesticTransaction();
 	$t->setAccountFrom('1234562');
 	$t->setAmount(100.00);
@@ -24,10 +23,9 @@ function createDomestic(string $vs): DomesticTransaction
 	$t->setVs($vs);
 
 	return $t;
-}
+};
 
-function createEuro(): EuroTransaction
-{
+$createEuro = static function (): EuroTransaction {
 	$t = new EuroTransaction();
 	$t->setAccountFrom('1234562');
 	$t->setAmount(100.00);
@@ -36,10 +34,9 @@ function createEuro(): EuroTransaction
 	$t->setBenefName('Hans Gruber');
 
 	return $t;
-}
+};
 
-function createForeign(): ForeignTransaction
-{
+$createForeign = static function (): ForeignTransaction {
 	$t = new ForeignTransaction();
 	$t->setAccountFrom('1234562');
 	$t->setCurrency('USD');
@@ -56,14 +53,14 @@ function createForeign(): ForeignTransaction
 	$t->setPaymentReason(348);
 
 	return $t;
-}
+};
 
 // Export sorts types into the order required by the bank
-Toolkit::test(function (): void {
+Toolkit::test(function () use ($createDomestic, $createEuro, $createForeign): void {
 	$list = new TransactionList();
-	$list->addTransaction(createForeign());
-	$list->addTransaction(createEuro());
-	$list->addTransaction(createDomestic('1'));
+	$list->addTransaction($createForeign());
+	$list->addTransaction($createEuro());
+	$list->addTransaction($createDomestic('1'));
 
 	$names = array_map(static fn (array $item): string => array_key_first($item), $list->toArray());
 
@@ -71,11 +68,11 @@ Toolkit::test(function (): void {
 });
 
 // Insertion order is kept within the same type (stable sort)
-Toolkit::test(function (): void {
+Toolkit::test(function () use ($createDomestic, $createForeign): void {
 	$list = new TransactionList();
-	$list->addTransaction(createDomestic('111'));
-	$list->addTransaction(createForeign());
-	$list->addTransaction(createDomestic('222'));
+	$list->addTransaction($createDomestic('111'));
+	$list->addTransaction($createForeign());
+	$list->addTransaction($createDomestic('222'));
 
 	$arr = $list->toArray();
 
@@ -85,32 +82,15 @@ Toolkit::test(function (): void {
 });
 
 // Custom subclass sorts by its NAME, not by class
-Toolkit::test(function (): void {
-	$custom = new class extends Transaction {
-
-		public const NAME = 'DomesticTransaction';
-
-		public function isValid(): bool
-		{
-			return true;
-		}
-
-		/**
-		 * @return mixed[]
-		 */
-		public function toArray(): array
-		{
-			return array_merge(parent::toArray(), ['date' => $this->date, 'bankCode' => '0300']);
-		}
-
-	};
+Toolkit::test(function () use ($createEuro): void {
+	$custom = new CustomDomesticTransaction();
 	$custom->setAccountFrom('1234562');
 	$custom->setAmount(1.00);
 	$custom->setAccountTo('222444666');
 	$custom->setDate(new DateTimeImmutable('2013-04-25'));
 
 	$list = new TransactionList();
-	$list->addTransaction(createEuro());
+	$list->addTransaction($createEuro());
 	$list->addTransaction($custom);
 
 	$names = array_map(static fn (array $item): string => array_key_first($item), $list->toArray());
@@ -119,9 +99,9 @@ Toolkit::test(function (): void {
 });
 
 // Iterator keeps insertion order
-Toolkit::test(function (): void {
-	$foreign = createForeign();
-	$domestic = createDomestic('1');
+Toolkit::test(function () use ($createDomestic, $createForeign): void {
+	$foreign = $createForeign();
+	$domestic = $createDomestic('1');
 
 	$list = new TransactionList();
 	$list->addTransaction($foreign);
